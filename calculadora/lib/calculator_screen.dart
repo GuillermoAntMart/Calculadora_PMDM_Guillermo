@@ -34,3 +34,11 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
       }
     });
   }
+
+  void pulsarOperador(String op) {
+    setState(() {
+      primerNumero = double.tryParse(display.replaceAll(',', '.')) ?? 0;
+      operador = op;
+      reiniciarPantalla = true;  
+    });
+  }

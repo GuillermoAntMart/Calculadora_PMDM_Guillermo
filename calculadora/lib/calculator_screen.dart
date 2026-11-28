@@ -42,3 +42,33 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
       reiniciarPantalla = true;  
     });
   }
+
+  void pulsarIgual() {
+    if (operador == '') return;
+
+    setState(() {
+      double segundoNumero = double.tryParse(display.replaceAll(',', '.')) ?? 0;
+      double resultado = 0;
+
+      if (operador == '+') {
+        resultado = primerNumero + segundoNumero;
+      } else if (operador == '−') {
+        resultado = primerNumero - segundoNumero;
+      } else if (operador == '×') {
+        resultado = primerNumero * segundoNumero;
+      } else if (operador == '÷') {
+        if (segundoNumero == 0) {
+          display = 'Error';
+          operador = '';
+          reiniciarPantalla = true;
+          return;
+        }
+        resultado = primerNumero / segundoNumero;
+      }
+
+      display = formatearNumero(resultado);
+      operador = '';
+      reiniciarPantalla = true;
+    
+    });
+  }

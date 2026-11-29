@@ -120,3 +120,36 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
     }
     return texto.replaceAll('.', ',');
   }
+
+  Widget crearBoton(
+    String texto,
+    VoidCallback accion, {
+    Color colorFondo = const Color(0xFF323232),
+    Color colorTexto = Colors.white,
+    IconData? icono,
+  }) {
+    return Expanded(
+      child: Padding(
+        padding: const EdgeInsets.only(left: 2, right: 2, top: 2, bottom: 2),
+        child: Container(
+          height: double.infinity,
+          decoration: BoxDecoration(
+            color: colorFondo,
+            borderRadius: BorderRadius.circular(6),
+          ),
+          child: TextButton(
+            onPressed: accion,
+            child: icono != null
+                ? Icon(icono, color: colorTexto, size: 22)
+                : Text(
+                    texto,
+                    style: TextStyle(
+                      color: colorTexto,
+                      fontSize: 22,
+                    ),
+                  ),
+          ),
+        ),
+      ),
+    );
+  }

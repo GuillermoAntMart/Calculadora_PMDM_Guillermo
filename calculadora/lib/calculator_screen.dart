@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:math_expressions/math_expressions.dart';
 
 class CalculatorScreen extends StatefulWidget {
   const CalculatorScreen({Key? key}) : super(key: key);
@@ -9,17 +10,19 @@ class CalculatorScreen extends StatefulWidget {
 
 class _CalculatorScreenState extends State<CalculatorScreen> {
   String display = '0';
-  double primerNumero = 0;
-  String operador = '';
   bool reiniciarPantalla = false;
 
-  void pulsarNumero(String numero) {
+  void pulsarTecla(String valor) {
     setState(() {
       if (display == '0' || display == 'Error' || reiniciarPantalla) {
-        display = numero;
+        if (valor == '+' || valor == '−' || valor == '×' || valor == '÷') {
+          display = '0$valor';
+        } else {
+          display = valor;
+        }
         reiniciarPantalla = false;
       } else {
-        display = display + numero;
+        display = display + valor;
       }
     });
   }
@@ -28,47 +31,92 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
     setState(() {
       if (reiniciarPantalla || display == 'Error') {
         display = '0,';
-        reiniciarPantalla = false; 
-      } else if (!display.contains(',')) {
+        reiniciarPantalla = false;
+      } else {
         display = display + ',';
       }
     });
   }
 
-  void pulsarOperador(String op) {
+  void pulsarIgual() {
     setState(() {
-      primerNumero = double.tryParse(display.replaceAll(',', '.')) ?? 0;
-      operador = op;
-      reiniciarPantalla = true;  
+      try {
+        String expresion = display
+            .replaceAll('×', '*')
+            .replaceAll('÷', '/')
+            .replaceAll('−', '-')
+            .replaceAll(',', '.');
+
+        GrammarParser p = GrammarParser();
+        Expression exp = p.parse(expresion);
+        ContextModel cm = ContextModel();
+        double resultado = exp.evaluate(EvaluationType.REAL, cm);
+
+        if (resultado.isInfinite || resultado.isNaN) {
+          display = 'Error';
+        } else {
+          display = formatearNumero(resultado);
+        }
+      } catch (e) {
+        display = 'Error';
+      }
+      reiniciarPantalla = true;
     });
   }
 
-  void pulsarIgual() {
-    if (operador == '') return;
-
+  void operacionEspecial(String tipo) {
     setState(() {
-      double segundoNumero = double.tryParse(display.replaceAll(',', '.')) ?? 0;
-      double resultado = 0;
+      if (tipo == 'C' || tipo == 'CE') {
+        display = '0';
+        reiniciarPantalla = false;
+        return;
+      }
 
-      if (operador == '+') {
-        resultado = primerNumero + segundoNumero;
-      } else if (operador == '−') {
-        resultado = primerNumero - segundoNumero;
-      } else if (operador == '×') {
-        resultado = primerNumero * segundoNumero;
-      } else if (operador == '÷') {
-        if (segundoNumero == 0) {
+      if (tipo == 'DEL') {
+        if (display == 'Error' || display.length <= 1) {
+          display = '0';
+        } else {
+          display = display.substring(0, display.length - 1);
+        }
+        return;
+      }
+
+      double actual = double.tryParse(display.replaceAll(',', '.')) ?? 0;
+      double resultado = actual;
+
+      if (tipo == '+/-') {
+        resultado = -actual;
+      } else if (tipo == '%') {
+        resultado = actual / 100;
+      } else if (tipo == '1/x') {
+        if (actual == 0) {
           display = 'Error';
-          operador = '';
           reiniciarPantalla = true;
           return;
         }
-        resultado = primerNumero / segundoNumero;
+        resultado = 1 / actual;
+      } else if (tipo == 'x²') {
+        resultado = actual * actual;
+      } else if (tipo == '√') {
+        if (actual < 0) {
+          display = 'Error';
+          reiniciarPantalla = true;
+          return;
+        }
+        GrammarParser p = GrammarParser();
+        Expression exp = p.parse('sqrt($actual)');
+        resultado = exp.evaluate(EvaluationType.REAL, ContextModel());
       }
 
       display = formatearNumero(resultado);
-      operador = '';
       reiniciarPantalla = true;
-    
     });
+  }
+
+  String formatearNumero(double num) {
+    String texto = num.toString();
+    if (texto.endsWith('.0')) {
+      texto = texto.substring(0, texto.length - 2);
+    }
+    return texto.replaceAll('.', ',');
   }
